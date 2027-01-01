@@ -84,10 +84,6 @@ export default function BookingsPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [status, serviceType, debouncedSearch]);
-
   const bookingsQuery = useQuery({
     queryKey: [
       "admin-bookings",
@@ -142,7 +138,10 @@ export default function BookingsPage() {
             <select
               id="booking-status"
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
               className="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             >
               <option value="">All statuses</option>
@@ -156,7 +155,10 @@ export default function BookingsPage() {
             <input
               id="booking-service-type"
               value={serviceType}
-              onChange={(event) => setServiceType(event.target.value)}
+              onChange={(event) => {
+                setServiceType(event.target.value);
+                setPage(1);
+              }}
               placeholder="Service type"
               className="h-10 w-36 rounded-md border border-line bg-white px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
@@ -164,7 +166,10 @@ export default function BookingsPage() {
             <input
               id="booking-search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
               placeholder="Search reference…"
               className="h-10 w-52 rounded-md border border-line bg-white px-3 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />

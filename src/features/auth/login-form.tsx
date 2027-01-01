@@ -23,7 +23,32 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingAccessToken, setPendingAccessToken] = useState<string | null>(null);
-  const [notAuthorized, setNotAuthorized] = useState(false);
+  const isMatchingSession =
+    Boolean(session?.access_token) &&
+    (!pendingAccessToken || session?.access_token === pendingAccessToken);
+  const isPendingIdentity = Boolean(
+    isMatchingSession && identityLoading && pendingAccessToken,
+  );
+  const notAuthorized = Boolean(
+    isMatchingSession &&
+      !identityLoading &&
+      (identity?.is_platform_staff === false || identityError?.status === 403),
+  );
+  const unsupportedIdentityRole = Boolean(
+    isMatchingSession &&
+      !identityLoading &&
+      identity?.is_platform_staff &&
+      !identity.platform_role &&
+      !identityError,
+  );
+  const visibleError =
+    error ??
+    (isMatchingSession
+      ? identityError?.message ??
+        (unsupportedIdentityRole
+          ? "The backend returned a staff identity with no supported platform role."
+          : null)
+      : null);
 
   useEffect(() => {
     if (
@@ -43,22 +68,6 @@ export function LoginForm() {
       }[identity.platform_role];
       router.replace(destination);
       router.refresh();
-      return;
-    }
-
-    if (identity && !identity.is_platform_staff) {
-      setNotAuthorized(true);
-      setLoading(false);
-      return;
-    }
-
-    if (identityError) {
-      if (identityError.status === 403) {
-        setNotAuthorized(true);
-      } else {
-        setError(identityError.message);
-      }
-      setLoading(false);
     }
   }, [
     identity,
@@ -107,6 +116,7 @@ export function LoginForm() {
       }
 
       setPendingAccessToken(data.session.access_token);
+      setLoading(false);
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -132,8 +142,8 @@ export function LoginForm() {
           onClick={async () => {
             await signOut();
             setPendingAccessToken(null);
-            setNotAuthorized(false);
             setPassword("");
+            setError(null);
           }}
         >
           Sign out
@@ -196,21 +206,41 @@ export function LoginForm() {
         </div>
       </div>
 
-      {error && (
+      {visibleError && (
         <div
           role="alert"
           className="flex items-start gap-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2.5 text-xs text-danger-600"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <span>{visibleError}</span>
         </div>
       )}
 
-      <Button type="submit" size="lg" className="w-full" disabled={loading}>
-        {loading ? (
+      {session && (identityError || unsupportedIdentityRole) && (
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={async () => {
+            await signOut();
+            setPendingAccessToken(null);
+            setPassword("");
+            setError(null);
+          }}
+        >
+          Sign out
+        </Button>
+      )}
+
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={loading || isPendingIdentity}
+      >
+        {loading || isPendingIdentity ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            Signing in...
+            {isPendingIdentity ? "Verifying identity..." : "Signing in..."}
           </>
         ) : (
           "Sign in"
