@@ -2,10 +2,11 @@
 
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/auth-context";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const loginSchema = z.object({
@@ -15,11 +16,58 @@ const loginSchema = z.object({
 
 export function LoginForm() {
   const router = useRouter();
+  const { session, identity, identityLoading, identityError, signOut } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingAccessToken, setPendingAccessToken] = useState<string | null>(null);
+  const [notAuthorized, setNotAuthorized] = useState(false);
+
+  useEffect(() => {
+    if (
+      !session?.access_token ||
+      identityLoading ||
+      (pendingAccessToken && session.access_token !== pendingAccessToken)
+    ) {
+      return;
+    }
+
+    if (identity?.is_platform_staff && identity.platform_role) {
+      const destination = {
+        executive: "/dashboard",
+        central: "/bookings",
+        finance: "/finance",
+        staff: "/staff",
+      }[identity.platform_role];
+      router.replace(destination);
+      router.refresh();
+      return;
+    }
+
+    if (identity && !identity.is_platform_staff) {
+      setNotAuthorized(true);
+      setLoading(false);
+      return;
+    }
+
+    if (identityError) {
+      if (identityError.status === 403) {
+        setNotAuthorized(true);
+      } else {
+        setError(identityError.message);
+      }
+      setLoading(false);
+    }
+  }, [
+    identity,
+    identityError,
+    identityLoading,
+    pendingAccessToken,
+    router,
+    session?.access_token,
+  ]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +83,7 @@ export function LoginForm() {
 
     try {
       const client = getSupabaseBrowserClient();
-      const { error: signInError } = await client.auth.signInWithPassword({
+      const { data, error: signInError } = await client.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
       });
@@ -52,8 +100,13 @@ export function LoginForm() {
         return;
       }
 
-      router.replace("/dashboard");
-      router.refresh();
+      if (!data.session?.access_token) {
+        setError("Sign-in completed without an active access token. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      setPendingAccessToken(data.session.access_token);
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -63,6 +116,31 @@ export function LoginForm() {
       setLoading(false);
     }
   };
+
+  if (notAuthorized) {
+    return (
+      <div className="space-y-4">
+        <div
+          role="alert"
+          className="rounded-md border border-danger-100 bg-danger-50 px-3 py-3 text-sm text-danger-600"
+        >
+          Not authorised. This account is not a backend-authorized platform staff identity.
+        </div>
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={async () => {
+            await signOut();
+            setPendingAccessToken(null);
+            setNotAuthorized(false);
+            setPassword("");
+          }}
+        >
+          Sign out
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit} noValidate>

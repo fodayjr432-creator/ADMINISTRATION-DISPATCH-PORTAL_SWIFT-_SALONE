@@ -9,6 +9,7 @@ import {
   isNavActive,
   navSections,
 } from "@/components/app/nav-config";
+import { useAuth } from "@/features/auth/auth-context";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({
@@ -19,6 +20,7 @@ export function Sidebar({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const { identity } = useAuth();
 
   return (
     <>
@@ -51,13 +53,23 @@ export function Sidebar({
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
           <div className="space-y-6">
-            {navSections.map((section) => (
+            {navSections.map((section) => {
+              const items = section.items.filter(
+                (item) =>
+                  !item.roles ||
+                  (identity?.platform_role !== null &&
+                    identity?.platform_role !== undefined &&
+                    item.roles.includes(identity.platform_role)),
+              );
+              if (items.length === 0) return null;
+
+              return (
               <div key={section.label}>
                 <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-300">
                   {section.label}
                 </p>
                 <ul className="space-y-1">
-                  {section.items.map((item) => {
+                  {items.map((item) => {
                     const active = isNavActive(pathname, item.href);
                     const Icon = item.icon;
 
@@ -84,7 +96,8 @@ export function Sidebar({
                   })}
                 </ul>
               </div>
-            ))}
+              );
+            })}
           </div>
         </nav>
 

@@ -1,18 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { AppHeader } from "@/components/app/app-header";
 import { Sidebar } from "@/components/app/sidebar";
+import { isRoleAllowedForPath } from "@/components/app/nav-config";
 import { useAuth } from "@/features/auth/auth-context";
+import { Button } from "@/components/ui/button";
 
 import { AlertTriangle, Loader2 } from "lucide-react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, error } = useAuth();
+  const { user, loading, error, identity, identityLoading, signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.replace("/login");
+  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -40,6 +48,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (identityLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex items-center gap-3 text-sm text-muted">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Verifying backend identity...
+        </div>
+      </div>
+    );
+  }
+
+  if (!identityLoading && identity && !identity.is_platform_staff) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="max-w-md rounded-xl border border-danger-100 bg-white p-5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger-500" />
+            <div>
+              <p className="text-sm font-semibold text-ink">Not authorised</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+              This authenticated account is not a backend-authorized platform staff identity.
+              </p>
+            </div>
+          </div>
+          <Button className="mt-4" variant="secondary" onClick={() => void handleSignOut()}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    !identityLoading &&
+    identity?.is_platform_staff &&
+    !isRoleAllowedForPath(pathname, identity.platform_role)
+  ) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="max-w-md rounded-xl border border-danger-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold text-ink">Not authorised</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Your backend-verified role cannot access this page.
+          </p>
+          <Button className="mt-4" variant="secondary" onClick={() => void handleSignOut()}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
@@ -49,6 +109,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="text-sm font-semibold text-ink">Authentication unavailable</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">{error}</p>
           </div>
+          <Button variant="secondary" onClick={() => void handleSignOut()}>
+            Sign out
+          </Button>
         </div>
       </div>
     );

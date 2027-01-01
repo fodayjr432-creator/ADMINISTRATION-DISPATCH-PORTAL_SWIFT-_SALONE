@@ -3,10 +3,23 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
   const { nextUrl } = request;
+  const isLoginRoute = nextUrl.pathname === "/login";
+  const isPublicRoute =
+    nextUrl.pathname === "/" ||
+    nextUrl.pathname === "/setup" ||
+    nextUrl.pathname.startsWith("/api/") ||
+    nextUrl.pathname.startsWith("/_next/") ||
+    nextUrl.pathname === "/favicon.ico";
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
+    if (!isLoginRoute && !isPublicRoute) {
+      const loginUrl = new URL("/login", nextUrl);
+      loginUrl.searchParams.set("next", `${nextUrl.pathname}${nextUrl.search}`);
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.next({ request });
   }
 
@@ -31,16 +44,6 @@ export async function middleware(request: NextRequest) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const isLoginRoute = nextUrl.pathname === "/login";
-  const isPublicRoute =
-    nextUrl.pathname === "/" ||
-    nextUrl.pathname.startsWith("/api/") ||
-    nextUrl.pathname.startsWith("/_next/") ||
-    nextUrl.pathname === "/favicon.ico";
-
-  if (isLoginRoute && session) {
-    return NextResponse.redirect(new URL("/dashboard", nextUrl));
-  }
 
   if (!isLoginRoute && !isPublicRoute && !session) {
     const loginUrl = new URL("/login", nextUrl);
