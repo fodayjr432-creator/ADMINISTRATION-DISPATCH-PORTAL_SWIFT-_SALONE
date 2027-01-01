@@ -1,6 +1,6 @@
 # Swift Salone Administration & Dispatch Portal
 
-**Product:** Swift Salone by TINKAX BILTƐK  
+**Product:** Swift Salone by TINKAX BILTƐK
 **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS v4  
 **Backend:** Django REST Framework
 
