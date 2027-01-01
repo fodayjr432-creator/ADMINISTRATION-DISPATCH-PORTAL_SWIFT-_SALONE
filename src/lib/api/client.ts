@@ -18,9 +18,24 @@ export class ApiError extends Error {
 }
 
 function extractError(payload: unknown, status: number, fallbackMessage: string) {
+  if (payload && typeof payload === "object" && "detail" in payload) {
+    const detail = (payload as { detail?: unknown }).detail;
+    if (typeof detail === "string") {
+      let code = `HTTP_${status}`;
+      const error = (payload as { error?: unknown }).error;
+      if (
+        error &&
+        typeof error === "object" &&
+        typeof (error as Record<string, unknown>).code === "string"
+      ) {
+        code = (error as Record<string, unknown>).code as string;
+      }
+      return { code, message: detail, details: payload };
+    }
+  }
+
   if (payload && typeof payload === "object" && "error" in payload) {
     const error = (payload as { error?: unknown }).error;
-
     if (error && typeof error === "object") {
       const record = error as Record<string, unknown>;
       return {
@@ -48,6 +63,7 @@ export async function apiFetch<T>(
     method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
     body?: unknown;
     signal?: AbortSignal;
+    idempotencyKey?: string;
   } = {},
 ): Promise<T> {
   const baseUrl =
@@ -61,7 +77,10 @@ export async function apiFetch<T>(
   }
 
   if (options.token) {
-    headers.set("Authorization", `Bearer ${options.token}`);
+    headers.set("Authorization", "Bearer " + options.token);
+  }
+  if (options.idempotencyKey) {
+    headers.set("Idempotency-Key", options.idempotencyKey);
   }
 
   const response = await fetch(`${baseUrl}${path}`, {

@@ -23,6 +23,7 @@ export type NavItem = {
   icon: LucideIcon;
   status: "ready" | "pending";
   module?: string;
+  roles?: Array<"executive" | "central" | "finance" | "staff">;
 };
 
 export type NavSection = {
@@ -39,6 +40,7 @@ export const navSections: NavSection[] = [
         href: "/dashboard",
         icon: LayoutDashboard,
         status: "ready",
+        roles: ["executive"],
       },
       {
         label: "Dispatch",
@@ -53,6 +55,7 @@ export const navSections: NavSection[] = [
         icon: ClipboardList,
         status: "ready",
         module: "Bookings",
+        roles: ["executive", "central"],
       },
       {
         label: "Trips",
@@ -101,10 +104,11 @@ export const navSections: NavSection[] = [
     items: [
       {
         label: "Finance",
-        href: "/pending?module=finance",
+        href: "/finance",
         icon: CircleDollarSign,
-        status: "pending",
+        status: "ready",
         module: "Finance",
+        roles: ["executive", "central", "finance"],
       },
       {
         label: "Support",
@@ -122,17 +126,18 @@ export const navSections: NavSection[] = [
       },
       {
         label: "Staff",
-        href: "/pending?module=staff",
+        href: "/staff",
         icon: UserCog,
-        status: "pending",
+        status: "ready",
         module: "Staff",
       },
       {
         label: "Audit logs",
-        href: "/pending?module=audit-logs",
+        href: "/audit",
         icon: ScrollText,
-        status: "pending",
+        status: "ready",
         module: "Audit logs",
+        roles: ["executive"],
       },
       {
         label: "Settings",
@@ -161,4 +166,16 @@ export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
   if (href.startsWith("/pending")) return pathname.startsWith("/pending");
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function isRoleAllowedForPath(
+  pathname: string,
+  role: "executive" | "central" | "finance" | "staff" | null,
+): boolean {
+  const item = allNavItems.find(
+    (candidate) =>
+      candidate.status === "ready" &&
+      (pathname === candidate.href || pathname.startsWith(`${candidate.href}/`)),
+  );
+  return !item?.roles || (role !== null && item.roles.includes(role));
 }

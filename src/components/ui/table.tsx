@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 
 import type { ReactNode } from "react";
 
-type TableColumn<T extends Record<string, unknown>> = {
+type TableColumn<T extends object> = {
   key: string;
   header: string;
   cell?: (row: T) => ReactNode;
   className?: string;
 };
 
-export type DataTableProps<T extends Record<string, unknown>> = {
+export type DataTableProps<T extends object> = {
   columns: TableColumn<T>[];
   data: T[];
   loading?: boolean;
@@ -20,7 +20,7 @@ export type DataTableProps<T extends Record<string, unknown>> = {
   className?: string;
 };
 
-export function DataTable<T extends Record<string, unknown>>({
+export function DataTable<T extends object>({
   columns,
   data,
   loading = false,
@@ -70,7 +70,7 @@ export function DataTable<T extends Record<string, unknown>>({
           ) : (
             data.map((row) => (
               <tr
-                key={String(row[rowKey])}
+                key={String(Reflect.get(row, rowKey))}
                 className="border-b border-line last:border-0 hover:bg-surface-muted"
               >
                 {columns.map((column) => (
@@ -81,7 +81,9 @@ export function DataTable<T extends Record<string, unknown>>({
                       column.className,
                     )}
                   >
-                    {column.cell ? column.cell(row) : String(row[column.key] ?? "—")}
+                    {column.cell
+                      ? column.cell(row)
+                      : String(Reflect.get(row, column.key) ?? "—")}
                   </td>
                 ))}
               </tr>

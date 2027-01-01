@@ -17,10 +17,16 @@ function openBrowser(url) {
   if (opened) return;
   opened = true;
   const os = platform();
-  const cmd =
-    os === "darwin" ? "open" : os === "win32" ? "start" : "xdg-open";
-  const args = os === "win32" ? ["", url] : [url];
-  const opener = spawn(cmd, args, { detached: true, stdio: "ignore", shell: true });
+  const command =
+    os === "darwin" ? "open" : os === "win32" ? "explorer.exe" : "xdg-open";
+  const opener = spawn(command, [url], {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  opener.on("error", (error) => {
+    console.error("Could not open the development site automatically:", error.message);
+  });
   opener.unref();
 }
 
