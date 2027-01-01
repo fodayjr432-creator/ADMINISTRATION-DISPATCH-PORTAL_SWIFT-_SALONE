@@ -63,6 +63,7 @@ export function SetupScreen() {
           password: parsed.data.password,
           password_confirmation: parsed.data.confirmPassword,
           full_name: parsed.data.fullName,
+          bootstrap_token: bootstrapToken,
         }),
         headers: {
           "Content-Type": "application/json",
