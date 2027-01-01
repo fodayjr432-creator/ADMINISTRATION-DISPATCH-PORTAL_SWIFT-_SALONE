@@ -1,5 +1,8 @@
 import { apiFetch, ApiError } from "@/lib/api/client";
 import { classifyApiError } from "@/lib/api/errors";
+import { fetchPaginated, type PaginatedResponse } from "@/lib/api/pagination";
+
+export type { PaginatedResponse } from "@/lib/api/pagination";
 
 type StatusCounts = Record<string, number>;
 
@@ -45,13 +48,6 @@ export type AuditActivity = {
   new_state: unknown;
   reason: string;
   created_at: string | null;
-};
-
-export type PaginatedResponse<T> = {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
 };
 
 export type FinanceSummary = {
@@ -121,20 +117,6 @@ function isAuditActivity(value: unknown): value is AuditActivity {
   );
 }
 
-function isPaginatedResponse<T>(
-  value: unknown,
-  isItem: (item: unknown) => item is T,
-): value is PaginatedResponse<T> {
-  return (
-    isRecord(value) &&
-    typeof value.count === "number" &&
-    (typeof value.next === "string" || value.next === null) &&
-    (typeof value.previous === "string" || value.previous === null) &&
-    Array.isArray(value.results) &&
-    value.results.every(isItem)
-  );
-}
-
 function isFinanceSummary(value: unknown): value is FinanceSummary {
   return (
     isRecord(value) &&
@@ -188,15 +170,19 @@ export async function fetchDashboardOverview(
 export async function fetchAuditActivity(
   token: string,
   signal?: AbortSignal,
+  page = 1,
+  pageSize = 10,
 ): Promise<PaginatedResponse<AuditActivity>> {
-  const response = await apiFetch<unknown>(
-    "/admin/audit/activity/?page_size=10",
-    { token, signal },
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  return fetchPaginated(
+    `/admin/audit/activity/?${params.toString()}`,
+    token,
+    signal,
+    isAuditActivity,
   );
-  if (!isPaginatedResponse(response, isAuditActivity)) {
-    throw invalidResponse("/admin/audit/activity/");
-  }
-  return response;
 }
 
 export async function fetchFinanceSummary(

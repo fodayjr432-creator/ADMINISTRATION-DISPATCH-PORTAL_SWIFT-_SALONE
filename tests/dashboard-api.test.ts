@@ -107,7 +107,7 @@ describe("dashboard API contract", () => {
     await expect(fetchAuditActivity("test-access-token")).resolves.toEqual(audit);
     await expect(fetchFinanceSummary("test-access-token")).resolves.toEqual(finance);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "/api/v1/admin/audit/activity/?page_size=10",
+      "/api/v1/admin/audit/activity/?page=1&page_size=10",
       "/api/v1/admin/finance/summary/",
     ]);
   });
