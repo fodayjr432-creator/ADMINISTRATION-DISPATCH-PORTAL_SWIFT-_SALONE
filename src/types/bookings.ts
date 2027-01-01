@@ -1,12 +1,11 @@
 export type Booking = {
   id: number;
   booking_reference: string;
-  customer?: {
+  customer: {
     id: number;
     full_name: string;
     phone?: string | null;
-    email?: string | null;
-  } | null;
+  };
   service_type: string;
   pickup_address: string;
   destination_address: string;
